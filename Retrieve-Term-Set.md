@@ -39,7 +39,7 @@ function getAllTerms() {
   $SP().webService({
     service:"TaxonomyClientService",
     operation:"GetChildTermsInTermSet",
-    webURL:"https://educate.one.dell.com",
+    webURL:"https://my.website.com",
     soapURL:"http://schemas.microsoft.com/sharepoint/taxonomy/soap/",
     properties:{
       sspId:taxonomyConfiguration.sspId,
@@ -98,7 +98,7 @@ function getTerm(term) {
   return $SP().webService({
     service:"TaxonomyClientService",
     operation:"GetChildTermsInTerm",
-    webURL:"https://educate.one.dell.com",
+    webURL:"https://my.website.com",
     soapURL:"http://schemas.microsoft.com/sharepoint/taxonomy/soap/",
     properties:{
       sspId:taxonomyConfiguration.sspId,

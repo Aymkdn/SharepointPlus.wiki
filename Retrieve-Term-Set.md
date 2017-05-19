@@ -21,7 +21,9 @@ $SP().list("My_List").info(function(fields) {
 
 # Retrieve Term Set
 
-## Using SOAP Web Services
+We have three solutions.
+
+## 1. Using SOAP Web Services
 
 Now that you have **sspId** (note the 'I' in upper case) and **termSetId**, you can get the term set properties.
 
@@ -46,8 +48,6 @@ function getAllTerms() {
     }
   }).then(function(data) {
     return parseTermXML(data.querySelector('GetChildTermsInTermSetResult'))
-  }).then(function(terms) {
-    console.log("All the terms => ",terms)
   })
 }
 
@@ -111,11 +111,79 @@ function getTerm(term) {
   })
 }
 
-getAllTerms();
+getAllTerms().then(function(terms) {
+  console.log("All the terms => ",terms)
+})
 ```
 
-The downside with using SOAP Web Service is we need to do **one request by group of terms**. So depending how big is your term store, it couldn't be a good solution.
+The downside with using SOAP Web Service is we need to do **one request by group of terms**. So depending how big is your term store, it will become too much heavy.
 
-## Hacking JSOM
+## 2. Using JSOM
 
-On [this blog post](https://www.habaneroconsulting.com/insights/returning-a-sharepoint-2013-termset-in-a-tree-structure-using-javascript) you can have an interesting method to get terms from JSON, or [from Stackoverflow too](https://sharepoint.stackexchange.com/a/159253/17341). It's more elegant because it permits to retrieve all the terms with 1 request.
+On [this blog post](https://www.habaneroconsulting.com/insights/returning-a-sharepoint-2013-termset-in-a-tree-structure-using-javascript) you can have an interesting method to get terms from JSON, or [from Stackoverflow too](https://sharepoint.stackexchange.com/a/159253/17341). It's faster because it permits to retrieve all the terms with 2 requests (one for context/digest and one for the terms).
+
+## 3. Hacking JSOM
+
+_(my favorite one because it will use far less code and requests than from the other 2 solutions)_
+
+I don't like JSOM, especially because I don't necessary want to load all the crapy Sharepoint Javascript files. So we can simply simulate the AJAX request that is sent and parse the result.
+
+The full code:
+```javascript
+var siteurl="https://my.website.com";
+function getAllTerms(termSetId) {
+  return new Promise(function(resolve, reject) {
+    // retrieve context info for FormDigestValue
+    $SP().ajax({
+      method:'POST',
+      url:siteurl+'/_api/contextinfo',
+      beforeSend: function(xhr) { xhr.setRequestHeader('Accept', 'application/json;odata=verbose'); },
+      success:function(data) {
+        resolve(data)
+      }
+    })
+  }).then(function(data) {
+    var requestdigest=(typeof data === "string" ? JSON.parse(data) : data).d.GetContextWebInformation.FormDigestValue;
+    // retrieve terms by simulating the request sent with JSOM
+    return new Promise(function(prom_resolve, prom_reject) {
+      var data = '<Request xmlns="http://schemas.microsoft.com/sharepoint/clientquery/2009" SchemaVersion="15.0.0.0" LibraryVersion="15.0.0.0" ApplicationName="Javascript Library"><Actions><ObjectPath Id="149" ObjectPathId="148" /><ObjectIdentityQuery Id="150" ObjectPathId="148" /><ObjectPath Id="152" ObjectPathId="151" /><ObjectIdentityQuery Id="153" ObjectPathId="151" /><ObjectPath Id="155" ObjectPathId="154" /><ObjectIdentityQuery Id="156" ObjectPathId="154" /><ObjectPath Id="158" ObjectPathId="157" /><Query Id="159" ObjectPathId="157"><Query SelectAllProperties="true"><Properties /></Query><ChildItemQuery SelectAllProperties="true"><Properties /></ChildItemQuery></Query></Actions><ObjectPaths><StaticMethod Id="148" Name="GetTaxonomySession" TypeId="{981cbc68-9edc-4f8d-872f-71146fcbb84f}" /><Method Id="151" ParentId="148" Name="GetDefaultSiteCollectionTermStore" /><Method Id="154" ParentId="151" Name="GetTermSet"><Parameters><Parameter Type="String">'+termSetId+'</Parameter></Parameters></Method><Method Id="157" ParentId="154" Name="GetAllTerms" /></ObjectPaths></Request>';
+      $SP().ajax({
+        method:'POST',
+        url:siteurl+'/_vti_bin/client.svc/ProcessQuery',
+        beforeSend: function(xhr) { xhr.setRequestHeader('X-RequestDigest', requestdigest) },
+        data:data,
+        success:function(response) {
+          prom_resolve(response);
+        },
+        error:function(err) {
+          prom_reject()
+        }
+      })
+    })
+  }).then(function(response) {
+    return new Promise(function(prom_resolve, prom_reject) {
+      var terms=[]
+      response.forEach(function(obj) {
+        if (obj._ObjectType_ && obj._ObjectType_==="SP.Taxonomy.TermCollection") {
+          obj._Child_Items_.forEach(function(term) {
+            terms.push(term)
+          })
+        }
+      });
+      // sort based on path
+      terms.sort(function(a,b) {
+        if (a.PathOfTerm < b.PathOfTerm) return -1;
+        if (a.PathOfTerm > b.PathOfTerm) return 1;
+        return 0
+      })
+      prom_resolve(terms)
+    })
+  })
+}
+
+getAllTerms(taxonomyConfiguration.termSetId).then(function(terms) {
+  console.log(terms) // 'terms' is a nice array with all the properties returned for the terms
+})
+```
+
+So we needed 2 requests only (one to get context/digest and one to get all the terms), and without loading `sp.taxonomy.js` or even `sp.js`.

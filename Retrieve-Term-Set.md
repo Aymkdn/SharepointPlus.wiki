@@ -188,7 +188,7 @@ getAllTerms(taxonomyConfiguration.termSetId).then(function(terms) {
 
 And the same thing but with **SharepointPlus 5.0+**:
 ```javascript
-var siteurl="https://educate.one.dell.com";
+var siteurl="https://my.website.com";
 function getAllTerms(termSetId) {
   // retrieve terms by simulating the request sent with JSOM
   var data = '<Request xmlns="http://schemas.microsoft.com/sharepoint/clientquery/2009" SchemaVersion="15.0.0.0" LibraryVersion="15.0.0.0" ApplicationName="Javascript Library"><Actions><ObjectPath Id="149" ObjectPathId="148" /><ObjectIdentityQuery Id="150" ObjectPathId="148" /><ObjectPath Id="152" ObjectPathId="151" /><ObjectIdentityQuery Id="153" ObjectPathId="151" /><ObjectPath Id="155" ObjectPathId="154" /><ObjectIdentityQuery Id="156" ObjectPathId="154" /><ObjectPath Id="158" ObjectPathId="157" /><Query Id="159" ObjectPathId="157"><Query SelectAllProperties="true"><Properties /></Query><ChildItemQuery SelectAllProperties="true"><Properties /></ChildItemQuery></Query></Actions><ObjectPaths><StaticMethod Id="148" Name="GetTaxonomySession" TypeId="{981cbc68-9edc-4f8d-872f-71146fcbb84f}" /><Method Id="151" ParentId="148" Name="GetDefaultSiteCollectionTermStore" /><Method Id="154" ParentId="151" Name="GetTermSet"><Parameters><Parameter Type="String">'+termSetId+'</Parameter></Parameters></Method><Method Id="157" ParentId="154" Name="GetAllTerms" /></ObjectPaths></Request>';

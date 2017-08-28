@@ -214,7 +214,7 @@ function getAllTerms(termSetId) {
   })
 }
 
-getAllTerms("6315bef5-0fd2-4dac-a753-46d472042eee").then(function(terms) {
+getAllTerms(taxonomyConfiguration.termSetId).then(function(terms) {
   console.log(terms)
 })
 ```

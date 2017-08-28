@@ -128,7 +128,7 @@ _(my favorite one because it will use far less code and requests than from the o
 
 I don't like JSOM, especially because I don't necessary want to load all the crapy Sharepoint Javascript files. So we can simply simulate the AJAX request that is sent and parse the result.
 
-The full code for **Sharepoint 4.1**:
+The full code for **SharepointPlus 4.1**:
 ```javascript
 var siteurl="https://my.website.com";
 function getAllTerms(termSetId) {
@@ -186,7 +186,7 @@ getAllTerms(taxonomyConfiguration.termSetId).then(function(terms) {
 })
 ```
 
-And the same thing but with **Sharepoint 5.0+**:
+And the same thing but with **SharepointPlus 5.0+**:
 ```javascript
 var siteurl="https://educate.one.dell.com";
 function getAllTerms(termSetId) {

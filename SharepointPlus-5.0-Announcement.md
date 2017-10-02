@@ -24,7 +24,7 @@ By rewriting all the functions I've also reviewed some parameters and some data 
 
 # Release Date
 
-I won't release this new version right away. Actually I'm starting a big project in Sharepoint 2013 in which I'll have the opportunity to test this v5.0 and add more stuff. At the end of this project (mid August) I'll publish the library in the main channel.
+I won't release this new version right away. Actually I'm starting a big project in Sharepoint 2013 in which I'll have the opportunity to test this v5.0 and add more stuff. At the end of this project (end of October) I'll publish the library in the main channel.
 
 # Warning
 

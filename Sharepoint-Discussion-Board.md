@@ -84,7 +84,7 @@ Some explanations:
 *  `ContentType` is **Discussion** for topic, and **Message** for replies
 *  `ThreadIndex` permits to connect messages together and to order them into the discussion
 *  `ServerUrl` will be used for the `RootFolder` parameter for direct replies to topics
-*  `FileDirRef` will be used for the RootFolder` parameter for replies of replies
+*  `FileDirRef` will be used for the `RootFolder` parameter for replies of replies
 
 Let's speak a bit about `ThreadIndex`. There is a very [technical documentation](https://msdn.microsoft.com/en-us/library/ee202481%28v=exchg.80%29.aspx?f=255&MSPPError=-2147217396) about it, and it's difficult to duplicate.
 However, it's possible to define our own index! We just need to respect the number of bits.

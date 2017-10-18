@@ -199,3 +199,9 @@ In our example the above code will return into the console:
   [REPLY in Topic 1] Reply for the first topic
     [REPLY in Topic 1] Reply of the Reply for the first topic
 ```
+
+And finally, to edit or delete, just use the regular functions:
+```javascript
+$SP().list("MyBoard").update({ID:2, Body:"Updated Body"});
+$SP().list("MyBoard").remove({ID:2});
+```

@@ -20,7 +20,7 @@ Today **I'm announcing SharepointPlus v5.0 that is a major break for the users**
 
 By rewriting all the functions I've also reviewed some parameters and some data returned by them. It will be detailed into the changelog.
 
-**The file's size is 20% lighter** than v4.0, and it makes it easier to maintain. In parallel I've added more than 25 new Unit tests (~185 tests are done) to make sure everything is still working as expected.
+**The file's size is 20% lighter** than v4.0, and it makes it easier to maintain. In parallel I've added more than 30 new Unit tests (~191 tests are done) to make sure everything is still working as expected.
 
 # Release Date
 

@@ -60,9 +60,10 @@ Then, in my `./app/Index.vue`, I can call `$SP()` and run all the SharepointPlus
 
 ## `Debug.aspx`
 
-I create a `Debug.aspx` page where there is a switch button which will add a *"dev mode"* cookie when it's turned on.
+I create a `Debug.aspx` page as a placeholder for a switch button that will add a *"dev mode"* cookie when it's turned on.
+![Capture of the switch button](https://user-images.githubusercontent.com/946315/68488243-efa7ba80-0244-11ea-9e47-a0a1f3773daa.PNG)
 
-I'll then use the *"dev mode"* cookie to get the resources from the local dev server instead of getting them from the Sharepoint server.
+I'll use the *"dev mode"* cookie to get the resources from the local dev server instead of getting them from the Sharepoint server.
 
 ## `index.html`
 
@@ -77,17 +78,20 @@ My `index.html` template looks like the below in my Vue project:
 function loadExt(e,t){var s=this;s.files=e,s.js=[],s.head=document.getElementsByTagName("head")[0],s.after=t||function(){},s.loadStyle=function(e){var t=document.createElement("link");t.rel="stylesheet",t.type="text/css",t.href=e,s.head.appendChild(t)},s.loadScript=function(e){var t=document.createElement("script");t.type="text/javascript",t.src=s.js[e];var a=function(){++e<s.js.length?s.loadScript(e):s.after()};t.onload=function(){a()},s.head.appendChild(t)};for(var a=0;a<s.files.length;a++)/\.js$|\.js\?/.test(s.files[a])&&s.js.push(s.files[a]),/\.css$|\.css\?/.test(s.files[a])&&s.loadStyle(s.files[a]);s.js.length>0?s.loadScript(0):s.after()}
 
 // I check if the "dev mode" cookie is active for the current user
+// `<%= process.env.VUE_APP_PACKAGE_NAME %>` is automatically replaced by my package name
 var devMode = (document.cookie.indexOf("<%= process.env.VUE_APP_PACKAGE_NAME %>DevMode=true") !== -1);
 // if the devMode is active, then I load the resources from the local server
 if (devMode) {
   document.querySelector('#devmode').style.display='block';
   loadExt([
+    // `<%= process.env.VUE_APP_LOCALHOST %>` is automatically replaced by https://localhost:8080 or
+    // whatever that has been defined as the dev server host and port in my configuration
     "<%= process.env.VUE_APP_LOCALHOST %>/js/chunk-common.js",
     "<%= process.env.VUE_APP_LOCALHOST %>/js/chunk-index-vendors.js",
     "<%= process.env.VUE_APP_LOCALHOST %>/js/index.js",
     ])
 } else {
-  // otherwise, we let htmlWebpackPlugin add the JS/CSS resources
+  // otherwise, we let htmlWebpackPlugin add the last JS/CSS builds that have been published
   loadExt([
   <% for (var css in htmlWebpackPlugin.files.css) { %>"<%= htmlWebpackPlugin.files.css[css] %>",<% } %>
   <% for (var chunk in htmlWebpackPlugin.files.chunks) { %>"<%= htmlWebpackPlugin.files.chunks[chunk].entry %>",<% } %>
@@ -310,3 +314,5 @@ sp.list(listName, url).get({
 
 Finally, on my Sharepoint website, I create a new empty page (e.g. `App.aspx`), then I add a **Content Editor** webpart.
 In the **"Content Link"** of the **Content Editor** webpart properties, I put a link to my `index.html` file (e.g. `/sites/DemoSite/SitePages/Dev/index.html`).
+
+My app is loaded, either from my local server (if the *"dev mode"* cookie is active), or from Sharepoint site library.

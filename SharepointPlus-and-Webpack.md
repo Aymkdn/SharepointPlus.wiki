@@ -2,6 +2,8 @@ I'm using SharepointPlus in all my projects with Vue + Webpack ([`vue-cli`](http
 
 All the below steps are automatically set/configured when I create a new project, using a custom-made [`vue-cli` presents](https://cli.vuejs.org/guide/plugins-and-presets.html#presets).
 
+**DISCLAIMER**: Please, note that I'm working alone (I don't have any dev co-workers), and my environment is a Sharepoint 2013 On-Promise where I'm a Site Collection admin (without Farm permissions). TMy way to develop might be unconventional!
+
 ## Webpack configuration
 
 I have configured several things in my Webpack, some because of the Sharepoint environment, and some others that are more specific for SharepointPlus.

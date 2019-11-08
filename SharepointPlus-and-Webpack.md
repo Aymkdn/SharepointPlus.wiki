@@ -1,12 +1,12 @@
-### WORK IN PROGRESS - NO FINISHED YET
-
 I'm using SharepointPlus in all my projects with Vue + Webpack ([`vue-cli`](https://github.com/vuejs/vue-cli)). Based on [issue #125](https://github.com/Aymkdn/SharepointPlus/issues/125) I'll provide a few snippets/explanations on how I deal with Sharepoint 2013 On-Promise and SharepointPlus/Vue/Webpack.
+
+All the below steps are automatically set/configured when I create a new project, using a custom-made [`vue-cli` presents](https://cli.vuejs.org/guide/plugins-and-presets.html#presets).
 
 ## Webpack configuration
 
 I have configured several things in my Webpack, some because of the Sharepoint environment, and some others that are more specific for SharepointPlus.
 
-  1. I [self-signe a HTTPS certificate](https://blog.kodono.info/wordpress/2018/08/23/create-a-self-signed-certificate-for-localhost-testing-with-ie11-and-webpack/) for my dev server;
+  1. (optional) I [self-signed a HTTPS certificate](https://blog.kodono.info/wordpress/2018/08/23/create-a-self-signed-certificate-for-localhost-testing-with-ie11-and-webpack/) for my dev server because I had HTTPS errors.
   2. I change [`optimization.splitChunks.automaticNameDelimiter`](https://webpack.js.org/plugins/split-chunks-plugin/#splitchunksautomaticnamedelimiter) to use the delimiter `.`, because the default `~` will cause issues with Sharepoint document libraries : 
 ```javascript
 {
@@ -18,7 +18,7 @@ I have configured several things in my Webpack, some because of the Sharepoint e
   }
 }
 ```
-  3. I use the [ignorePlugin](https://webpack.js.org/plugins/ignore-plugin/) to ignore modules `sp-request` and `xmldom` :  
+  3. I use the [ignorePlugin](https://webpack.js.org/plugins/ignore-plugin/) to ignore modules `sp-request` and `xmldom` that will return errors in Web environment:  
 ```javascript
 {
   [...]
@@ -45,9 +45,9 @@ import $SP from 'sharepointplus'
 import App from './app/Index.vue'
 
 // `window.L_Menu_BaseUrl` is one of the ways for SharepointPlus to find the URL of the current website
-// when working with the dev server, it doesn't have this information, so I just use the below code
+// sometimes this information could be missing, so I just use the below code
 if (typeof window.L_Menu_BaseUrl==="undefined") {
-  // `process.env.VUE_APP_SHAREPOINT` is environment variable defined when I create my project
+  // `process.env.VUE_APP_SHAREPOINT` is an environment variable defined when I create my project
   window.L_Menu_BaseUrl=process.env.VUE_APP_SHAREPOINT;
 }
 
@@ -58,22 +58,17 @@ new Vue({
 
 Then, in my `./app/Index.vue`, I can call `$SP()` and run all the SharepointPlus commands.
 
-## Sharepoint and `index.html`
+## `Debug.aspx`
 
-My environment is a Sharepoint 2013 On-Promise. To develop my webapps, I configured different things.
+I create a `Debug.aspx` page where there is a switch button which will add a *"dev mode"* cookie when it's turned on.
 
-### `Debug.aspx`
+I'll then use the *"dev mode"* cookie to get the resources from the local dev server instead of getting them from the Sharepoint server.
 
-On this page, I've just defined a switch button which will add a *"dev mode"* cookie. My app will then check if a *"dev mode"* cookie exists for the user, and if yes, it will get the resources from the local dev server instead of getting them from the Sharepoint server.
-
-### `index.html`
-
-I have two modes when I publish a project to Sharepoint: `dev` and `production`.
+## `index.html`
 
 My `index.html` template looks like the below in my Vue project:
 ```html
-<% if (process.env.VUE_APP_MODE==="dev" || process.env.NODE_ENV === "development") { %>
-<!-- I display a "development mode" message at the top to know when the code is not in "production" mode yet -->
+<!-- I display a "development mode" message at the top to know when the "dev mode" is active -->
 <small id="devmode" style="display:none;position:fixed;top:9px;color:white;z-index:1;">development mode</small>
 <!-- my app is loaded in div#app -->
 <div id="app"></div>
@@ -99,23 +94,219 @@ if (devMode) {
   ])
 }
 </script>
-<% } else { %>
-<!-- below it's the normal code we should 
-<!DOCTYPE html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, minimal-ui">
-    <title>Index</title>
-  </head>
-  <body>
-    <noscript>
-      <strong>We're sorry but this app doesn't work properly without JavaScript enabled. Please enable it to continue.</strong>
-    </noscript>
-    <div id="app"></div>
-    <!-- built files will be auto injected -->
-  </body>
-</html>
-<% } %>
 ```
+
+## `sync.js`
+
+I created a script that will synchronize my local `dist/` folder with a folder in a Sharepoint Document Library. I automatically call it when I publish a build.
+
+```javascript
+// config
+const distLocalPath = "./dist/"; // we need the '/' at the end
+const $SP = require("sharepointplus");
+const fs = require("fs");
+const path = require("path");
+const prompt = require('prompt');
+// because I'm using Node server, I'll need to provide credentials to `auth`
+const credentials = require('../credentials');
+const sp = $SP().auth(credentials);
+// when I create my project, I store the root URL to my Sharepoint website in my package.json
+// e.g. "https://intranet.com/sites/DemoSite"
+const url = require('./package.json').sharepoint.url;
+// as well as the path to the document library/folder where I want the files to be sync'
+// e.g. "SitePages/Dev/"
+const rootFolder = require('./package.json').sharepoint.path.split('/')[0];
+// the internal name for "SitePages" is actually "Site Pages"
+const listName = (rootFolder==='SitePages'?'Site Pages':rootFolder);
+// ignore some folders in the distant Sharepoint Document Library
+const ignoreInDist = [rootFolder+'/Old/',rootFolder+'/Forms/',rootFolder+'/_layouts/'];
+const filesize = require("filesize");
+
+// keep the pathname of the URL + path defined in package.json
+const distPathName = url.split('/').slice(3).join('/');
+
+const regexLocalPath = new RegExp("^" + (distLocalPath.startsWith('./') ? distLocalPath.slice(2) : distLocalPath));
+const walkSync = (dir, filelist = []) => {
+  fs.readdirSync(dir).forEach(file => {
+    let filePath = path.join(dir, file);
+    let fileStat = fs.statSync(filePath);
+    let isDirectory = fileStat.isDirectory();
+    filelist.push({
+      path:filePath.replace(/\\/g,"/").replace(regexLocalPath,"") + (isDirectory ? '/' : ''),
+      // our Sharepoint timezone is "America/Monterrey", so I make sure to have the correct time on my local dev env and on the remote server
+      modified:new Date(fileStat.mtime.toLocaleString("en-US", {timeZone: "America/Monterrey"})),
+      size:fileStat.size,
+      folder:isDirectory
+    });
+    if (isDirectory) filelist = walkSync(filePath, filelist)
+  });
+  return filelist;
+}
+const hasHash = name => {
+  return /\.[0-9a-f]{8}\.[a-z]+$/.test(name.replace(/\.map$/,""))
+}
+function PromiseChain(arr, fct) {
+  var dfd = Promise.resolve();
+  var res = arr.map(function(item,idx) {
+    dfd = dfd.then(function() {
+      return fct(item,idx)
+    });
+    return dfd
+  });
+  return Promise.all(res)
+}
+
+let localFiles = []; // {path, modified, size, folder(boolean)}
+let remoteFiles = new Map(); // path => {path, modified, size, folder(boolean)}
+let toUpload = [];
+let toRemove = [];
+
+// retrieve remote files
+sp.list(listName, url).get({
+  fields:"ID,BaseName,FileRef,FSObjType,File_x0020_Size,Modified",
+  folderOptions:{
+    show:"FilesAndFolders_Recursive"
+  }
+})
+.then(data => {
+  let regex = new RegExp("^" + distPathName.replace(/%20/g," "));
+  data.forEach(d => {
+    let isFolder = ($SP().cleanResult(d.getAttribute("FSObjType")) == "1");
+    let path = $SP().cleanResult(d.getAttribute("FileRef")).replace(regex, "") + (isFolder ? '/' : '');
+    // remove the first '/'
+    path = path.replace(/^\//,"");
+    // remember the remote files
+    remoteFiles.set(path, {
+      path:path,
+      size:$SP().cleanResult(d.getAttribute("File_x0020_Size"))*1,
+      modified:$SP().toDate(d.getAttribute("Modified")),
+      folder:isFolder,
+      fileref:d.getAttribute("FileRef")
+    })
+  })
+
+  // retrieve local files
+  localFiles = walkSync(distLocalPath);
+
+  // compare local versus remote files
+  localFiles.forEach(lfile => {
+    let rfile = remoteFiles.get(lfile.path);
+    // if the file exists locally but not remotelly
+    if (!rfile && lfile.path!==rootFolder+'/') {
+      console.log('[\x1b[32mNEW\x1b[0m] ' + lfile.path+ ' ('+filesize(lfile.size)+')');
+      toUpload.push(lfile.path);
+    } else {
+      if (lfile.folder) remoteFiles.delete(lfile.path);
+      else {
+        // if it exists in both side
+        // then we check the file size
+        // however, we always want to update index.html
+        if (lfile.path.endsWith('index.html')) {
+          console.log('[\x1b[36mUPDATE\x1b[0m] '+ lfile.path+ ' ('+filesize(lfile.size)+')');
+          toUpload.push(lfile.path);
+          remoteFiles.delete(lfile.path);
+        }
+        else if (lfile.size !== rfile.size) {
+          console.log('[\x1b[36mUPDATE\x1b[0m] '+ lfile.path+ ' ('+filesize(lfile.size)+')');
+          toUpload.push(lfile.path);
+          remoteFiles.delete(lfile.path);
+        } else {
+          // if the files have the same size, so check if we have a hash in the name
+          if (!hasHash(lfile.path)) {
+            // if not, then check the modified date
+            if (rfile.modified < lfile.modified) {
+              console.log('[\x1b[36mUPDATE\x1b[0m] '+ lfile.path+ ' ('+filesize(lfile.size)+')');
+              toUpload.push(lfile.path);
+              remoteFiles.delete(lfile.path)
+            } else {
+              remoteFiles.delete(lfile.path)
+            }
+          } else {
+            remoteFiles.delete(lfile.path)
+          }
+        }
+      }
+    }
+  })
+  // find the remote files that are not present locally
+  const minimumPath = require('./package.json').sharepoint.path;
+  remoteFiles.forEach(rfile => {
+    let ignore = false;
+    for (let i=0; i<ignoreInDist.length; i++) {
+      if (rfile.path.startsWith(ignoreInDist[i]) || !rfile.path.startsWith(minimumPath) || rfile.path === minimumPath) {
+        ignore=true;
+        break;
+      }
+    }
+    if (!ignore) {
+      toRemove.push(rfile.fileref);
+      console.log('[\x1b[31mDELETE\x1b[0m] '+rfile.path)
+    }
+  });
+
+  // we want the *.html files to be uploaded at the end
+  // because index.html will have the new references to the new chunk files, so we want to first upload everything
+  toUpload.sort((a,b) => {
+    if (a.endsWith('.html')) return 1;
+    if (b.endsWith('.html')) return -1;
+    if (a < b) return -1;
+    if (a > b) return 1;
+    return 0;
+  })
+  console.log("[\x1b[35mSHAREPOINT\x1b[0m] "+url);
+  if (toUpload.length > 0) {
+    return new Promise((prom_res, prom_rej) => {
+      process.stderr.write("\x07"); // beep
+      prompt.get({
+        properties:{
+          'proceed':{
+            message:'Do you want to proceed? (Y/n)'
+          }
+        }
+      }, function (err, result) {
+        if (result.proceed !== 'n') {
+          prom_res()
+        } else {
+          prom_rej('Process stopped by the user.')
+        }
+      })
+    })
+  } else return '';
+})
+.then(() => {
+  // upload new/update content
+  return PromiseChain(toUpload, filePath => {
+    if (filePath.endsWith('/')) {
+      console.log("[\x1b[36mCREATE FOLDER\x1b[0m] "+filePath);
+      return sp.list(listName, url).createFolder(filePath.split('/').slice(1).join('/'))
+    } else {
+      console.log("[\x1b[32mUPLOAD FILE\x1b[0m] "+filePath);
+      return sp.list(listName, url).createFile({
+        content:fs.readFileSync(path.join(distLocalPath,filePath)),
+        filename:filePath.split('/').slice(1).join('/')
+      })
+    }
+  })
+})
+.then(() => {
+  if (toRemove.length > 0) {
+    return PromiseChain(toRemove, file => {
+      file = $SP().getLookup(file);
+      console.log("[\x1b[31mDELETE FILE\x1b[0m] "+file.value);
+      return sp.list(listName, url).remove({ID:file.id, FileRef:file.value})
+    })
+  }
+})
+.then(() => {
+  console.log("Synchronization done.")
+})
+.catch(err => {
+  console.log("ERROR => ",err);
+})
+
+```
+
+## `App.aspx`
+
+Finally, on my Sharepoint website, I create a new empty page (e.g. `App.aspx`), then I add a **Content Editor** webpart.
+In the **"Content Link"** of the **Content Editor** webpart properties, I put a link to my `index.html` file (e.g. `/sites/DemoSite/SitePages/Dev/index.html`).

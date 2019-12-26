@@ -8,7 +8,9 @@ The code of `sharepointplus` has been split to have one function per file. I als
 
 # Test Suite
 
-I created a new test suite, adding more tests to the existing functions, and expanding it to Sharepoint Online. **`sharepointplus` is officially fully compatible with Sharepoint Online.**
+I created a new test suite, adding more tests to the existing functions, and expanding it to Sharepoint Online. 
+
+✓ **`sharepointplus` is officially fully compatible with Sharepoint Online.**
 
 # Tree-Shaking / Selective Imports
 
@@ -39,7 +41,7 @@ const $SP = spInit({'list':list, 'get':get, 'remove':remove, 'toSPDate':toSPDate
 $SP().list("My List").get(...)
 ```
 
-This option is not recommended because it requires to not miss any functions.
+*This option is not recommended because it's too much effort and manual.*
 
 ### 2) Automatic Selective Imports (Best solution)
 

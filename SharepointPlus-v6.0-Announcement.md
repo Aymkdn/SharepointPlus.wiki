@@ -76,3 +76,7 @@ Because not everyone is using Node environment, a dedicated bundle for browsers 
 # Documentation Updated
 
 Because Node environment is now a big thing with `sharepointplus`, the [documentation homepage](http://aymkdn.github.io/SharepointPlus/) has been reviewed to provide more information about this environment.
+
+# And more...
+
+Read the [changelog](https://github.com/Aymkdn/SharepointPlus/blob/master/changelog.md) to find all the changes.

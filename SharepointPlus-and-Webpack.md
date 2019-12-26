@@ -20,45 +20,48 @@ I have configured several things in my Webpack, some because of the Sharepoint e
   }
 }
 ```
-  3. I use the [ignorePlugin](https://webpack.js.org/plugins/ignore-plugin/) to ignore modules `sp-request` and `xmldom` that will return errors in Web environment:  
+  3. I use [sharepointplus-loader](https://github.com/Aymkdn/sharepointplus-loader) to optimize the bundle's size
+
+## `component.vue`
+
+In my Vue component, I'll import `sharepointplus`:
 ```javascript
-{
-  [...]
-  plugins:[
-    new webpack.IgnorePlugin(/^sp-request$/),
-    new webpack.IgnorePlugin(/^xmldom$/)
-  ]
+import $SP from 'sharepointplus'
+```
+
+Then I can use it:
+```javascript
+export default {
+  data () {
+    return {
+      titles:[]
+    }
+  },
+  created () {
+    $SP().list("My List").get({
+      fields:"Title",
+      where:"ID = "+this.urlParams.ID,
+      json:true
+    })
+    .then(data => {
+      this.titles = data.map(d => d.Title);
+    })
+  }
 }
 ```
 
-## `index.js`
 
-In my main `index.js` file I import SharepointPlus : 
+## `main.js`
+
+In my main JS file, I use the below trick to make sure I have `window.L_Menu_BaseUrl` available, even in my dev environment:
 ```javascript
-import $SP from 'sharepointplus'
-```
-
-For a Vue project, my file looks like that:
-```javascript
-import Vue from 'vue'
-import $SP from 'sharepointplus'
-
-// load main App
-import App from './app/Index.vue'
-
 // `window.L_Menu_BaseUrl` is one of the ways for SharepointPlus to find the URL of the current website
 // sometimes this information could be missing, so I just use the below code
 if (typeof window.L_Menu_BaseUrl==="undefined") {
   // `process.env.VUE_APP_SHAREPOINT` is an environment variable defined when I create my project
   window.L_Menu_BaseUrl=process.env.VUE_APP_SHAREPOINT;
 }
-
-new Vue({
-  render: h => h(App)
-}).$mount('#app')
 ```
-
-Then, in my `./app/Index.vue`, I can call `$SP()` and run all the SharepointPlus commands.
 
 ## `Debug.aspx`
 

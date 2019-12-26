@@ -24,7 +24,7 @@ You have 2 different options to import `sharepointplus` in your project:
 
 ### 1) Manual Selective Imports
 
-One solution is to manually select the files you'll use. In that case, your bundle will only contain the necessary code.
+One solution is to manually select the files you'll use.
 
 Let's suppose you only need these functions in your web project: `$SP().list().get()`, `$SP().list().remove()` and `$SP().toSPDate()`.
 ```javascript
@@ -39,11 +39,13 @@ const $SP = spInit({'list':list, 'get':get, 'remove':remove, 'toSPDate':toSPDate
 $SP().list("My List").get(...)
 ```
 
+This option is not recommended because it requires to not miss any functions.
+
 ### 2) Automatic Selective Imports (Best solution)
 
 The best option is to use the [Webpack plugin loader called `sharepointplus-loader`](https://github.com/Aymkdn/sharepointplus-loader).
 
-In your code, you'll only call `sharepointplus`:
+In each file where you use `$SP`, you'll only call `sharepointplus`, just like you use to do:
 ```javascript
 import $SP from 'sharepointplus'
 ```
@@ -65,10 +67,10 @@ If you don't use `sharepointplus-loader`, then all the files/modules will be imp
 
 Because not everyone is using Node environment, a dedicated bundle for browsers is available. This bundle will contain all the functions as well as all the required polyfills to make it work on IE11 and modern browsers.
 
-# No More Plugins
+# Plugins deprecated
 
 `sharepointplus` used to have a few plugins. One of them was dedicated to deal with forms' fields. However I'm not using them anymore, and I'm not even sure anyone was using them. I decided to remove them altogether.
 
 # Documentation Updated
 
-Because Node environment is now a big thing with `sharepointplus`, the [documentation homepage](http://aymkdn.github.io/SharepointPlus/) has been reviewed.
+Because Node environment is now a big thing with `sharepointplus`, the [documentation homepage](http://aymkdn.github.io/SharepointPlus/) has been reviewed to provide more information about this environment.

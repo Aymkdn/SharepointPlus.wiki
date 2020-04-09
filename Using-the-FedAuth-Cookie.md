@@ -1,0 +1,1 @@
+_placeholder for explanations around FedAuth cookie_

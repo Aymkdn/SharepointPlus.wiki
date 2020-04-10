@@ -1,6 +1,10 @@
+# What is FedAuth Cookie?
+
+By using this cookie, the Sharepoint will recognize the user.
+
 # How to find the FedAuth Cookie
 
-In my company, we have a Sharepoint 2019 OnPremise that uss Azure AD for authentication.
+In my company, we have a Sharepoint 2019 OnPremise that uses Azure AD for authentication.
 
 I'm a site collection admin for my Sharepoint website, without any farm/server access. Let's say the URL to Sharepoint is https://aymeric.sp.my-company.com
 
@@ -11,7 +15,7 @@ I first used Chrome dev toolbar to track the steps that my browser does when the
 Here are the different steps to authenticate…
 
 1. First when we try to access to Sharepoint, it returns an error 403 Unauthorized:
-> GET https://aymeric.sp.my-company.com/SitePages/Home.aspx [Status Code 403]   
+> GET https://aymeric.sp.my-company.com/SitePages/Home.aspx
 
 2. We then go to the `/_trust/` section, which will return a status code 302 (redirection):
 > GET https://aymeric.sp.my-company.com/_trust/default.aspx?trust=AureAD&ReturnUrl%2f_layouts%2f15%2fAuthenticate.aspx%3fSource%3d%2fhttps%253A%252F%252Faymeric.sp.my-company.com%252FSitePages%252FHome.aspx
@@ -42,11 +46,53 @@ Here are the different steps to authenticate…
 
 And finally, the last page returns the FedAuth cookie and the response's headers!
 
-**Note**: during all these steps, it's necessary to get and pass all the cookies provided by each page – without them it will fail.
-
-# What is FedAuth Cookie?
-
-By using this cookie, the Sharepoint will recognize the user.
+**Note**: during all these steps, it's necessary to get/pass all the cookies provided by each page – without them it will fail.
 
 # JavaScript code
 
+I wrote a script that handles all these steps. You'll need to install some npm packages:
+```bash
+npm install cheerio extend node-expose-sspi node-fetch
+```
+
+You also need a JSON file that will contain your credentials:
+```json
+{
+  "username":"aymeric",
+  "password":"My@SuPeR§P33swOrD",
+  "email":"aymeric@my-company.com"
+}
+```
+
+And the file [fedauth.js](https://gist.github.com/Aymkdn/c0357668c016ad4ba676c6d812508b0b) that will do all the hard work for us!
+
+# How to use it with SharepointPlus
+
+Starting SharepointPlus v6.1.0 there is an additional option in method [`$SP().auth()`](https://aymkdn.github.io/SharepointPlus/node.html#auth). Below is how to use everything together:
+```javascript
+const $SP = require('sharepointplus/dist/');
+const credentials = require('./credentials.json');
+const fedAuth = require('./fedauth.js');
+const uri = "https://aymeric.sp.my-company.com";
+
+async function run() {
+  try {
+    // we use `{method:'cookie'}` and provide the `FedAuth=cookie`
+    const sp = $SP().auth({method:'cookie'}, async () => {
+      let cookie = await fedAuth({uri:uri, credentials:credentials, debug:true});
+      return cookie;
+    });
+
+    let data = await sp.list('Temp', uri).get({
+      fields:'Title',
+      json:true
+    });
+    console.log(data);
+  } catch(err) {
+    console.log("[ERROR] ",err);
+  }
+}
+
+run();
+
+```

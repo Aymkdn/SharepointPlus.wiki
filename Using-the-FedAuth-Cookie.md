@@ -68,7 +68,7 @@ And the file [fedauth.js](https://gist.github.com/Aymkdn/c0357668c016ad4ba676c6d
 
 # How to use it with SharepointPlus
 
-Starting SharepointPlus v6.1.0 there is an additional option in method [`$SP().auth()`](https://aymkdn.github.io/SharepointPlus/node.html#auth). Below is how to use everything together:
+Starting from SharepointPlus v6.1.0, there is an additional option in method [`$SP().auth()`](https://aymkdn.github.io/SharepointPlus/node.html#auth). Below is how to use everything together:
 ```javascript
 const $SP = require('sharepointplus/dist/');
 const credentials = require('./credentials.json');
